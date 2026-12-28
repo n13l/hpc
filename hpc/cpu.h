@@ -62,6 +62,13 @@
 #define CPU_BIG_ENDIAN y
 #endif
 
+/* Not every architecture's Kconfig says: the compiler always knows. */
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+# ifndef CPU_BIG_ENDIAN
+#  define CPU_BIG_ENDIAN y
+# endif
+#endif
+
 #ifdef __x86_64
 # ifndef CPU_ARCH
 #  define CPU_ARCH            x86_64

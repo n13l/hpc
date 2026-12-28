@@ -4,41 +4,6 @@
 #include <hpc/compiler.h>
 #include <hpc/cpu.h>
 
-#if defined(CPU_ALLOW_UNALIGNED) && defined(CPU_BIG_ENDIAN)
-static inline uint
-get_u16_be(const void *p) { return *(u16 *)p; } 
-
-static inline u32
-get_u32_be(const void *p) { return *(u32 *)p; } 
-
-static inline u64
-get_u64_be(const void *p) { return *(u64 *)p; }
-
-static inline void
-put_u16_be(void *p, uint x) { *(u16 *)p = x; } 
-
-static inline void
-put_u32_be(void *p, u32 x) { *(u32 *)p = x; } 
-
-static inline void
-put_u64_be(void *p, u64 x) { *(u64 *)p = x; } 
-
-static inline u16
-cpu_be16(u16 x){return x;}
-
-static inline u16
-be16_cpu(u16 x){return x;}
- 
-static inline u32
-cpu_be32(u32 x){return x;}
-
-static inline u32
-be32_cpu(u32 x){return x;}
-
-#define __cpu_le64(x) bswap64(x) 
-
-#else
-
 static inline uint
 get_u16_be(const void *p)
 {
@@ -93,7 +58,7 @@ cpu_be16(u16 x){u16 u; put_u16_be(&u, x); return u; }
 static inline u32                                                               
 cpu_be32(u32 x){u32 u; put_u32_be(&u, x); return u; }                          
 
-static inline u32                                                               
+static inline u64
 cpu_be64(u64 x){u64 u; put_u64_be(&u, x); return u; }                          
 
 static inline u16
@@ -105,9 +70,12 @@ be32_cpu(u32 x){return get_u32_be(&x); }
 static inline u64                                                               
 be64_cpu(u64 x){return get_u64_be(&x); }
 
-#define cpu_le64(x) (x) 
-
+#ifdef CPU_BIG_ENDIAN
+#define cpu_le64(x) bswap64(x)
+#else
+#define cpu_le64(x) (x)
 #endif
+
 
 static inline u64
 get_u40_be(const void *p) 
@@ -126,18 +94,50 @@ put_u40_be(void *p, u64 x)
 
 
 #if defined(CPU_ALLOW_UNALIGNED) && !defined(CPU_BIG_ENDIAN)
-static inline uint get_u16_le(const void *p) { return *(u16 *)p; } 
-
-static inline u32 get_u32_le(const void *p) { return *(u32 *)p; } 
-
-static inline u64 get_u64_le(const void *p) { return *(u64 *)p; } 
+static inline uint
+get_u16_le(const void *p)
+{
+	u16 v;
+	__builtin_memcpy(&v, p, sizeof(v));
+	return v;
+}
 
 static inline void
-put_u16_le(void *p, uint x) { *(u16 *)p = x; } 
+put_u16_le(void *p, uint x)
+{
+	u16 v = x;
+	__builtin_memcpy(p, &v, sizeof(v));
+}
 
-static inline void put_u32_le(void *p, u32 x) { *(u32 *)p = x; } 
+static inline u32
+get_u32_le(const void *p)
+{
+	u32 v;
+	__builtin_memcpy(&v, p, sizeof(v));
+	return v;
+}
 
-static inline void put_u64_le(void *p, u64 x) { *(u64 *)p = x; } 
+static inline void
+put_u32_le(void *p, u32 x)
+{
+	u32 v = x;
+	__builtin_memcpy(p, &v, sizeof(v));
+}
+
+static inline u64
+get_u64_le(const void *p)
+{
+	u64 v;
+	__builtin_memcpy(&v, p, sizeof(v));
+	return v;
+}
+
+static inline void
+put_u64_le(void *p, u64 x)
+{
+	u64 v = x;
+	__builtin_memcpy(p, &v, sizeof(v));
+}
 #else
 static inline uint
 get_u16_le(const void *p)
@@ -249,6 +249,8 @@ put_u64(void *p, u64 x) { put_u64_le(p, x); }
 static inline void
 put_u40(void *p, u64 x) { put_u40_le(p, x); }
 
+#endif
+
 static inline void
 cpu_be24(u8 bits[3], const u32 n)
 {
@@ -277,7 +279,6 @@ le24_cpu(u8 bits[3])
 	return (bits[2] << 16) | (bits[1] << 8) | (bits[0]);
 }
 
-#endif
 static inline uint
 get_u8(const void *p) { return *(const byte *)p; } 
 
